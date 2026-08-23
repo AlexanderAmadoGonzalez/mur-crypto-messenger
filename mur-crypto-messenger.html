@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MUR-Crypto · Mensajero del Pliegue</title>
+
+    <!-- ===== MANIFEST PARA PWA ===== -->
+    <link rel="manifest" href="data:application/json,{
+        &quot;name&quot;: &quot;MUR Crypto Messenger&quot;,
+        &quot;short_name&quot;: &quot;MUR-Crypto&quot;,
+        &quot;start_url&quot;: &quot;/&quot;,
+        &quot;display&quot;: &quot;standalone&quot;,
+        &quot;background_color&quot;: &quot;#0b0d17&quot;,
+        &quot;theme_color&quot;: &quot;#0b0d17&quot;,
+        &quot;icons&quot;: [
+            {
+                &quot;src&quot;: &quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect fill='%230b0d17' width='512' height='512'/%3E%3Ctext x='256' y='340' font-size='280' font-family='sans-serif' text-anchor='middle' fill='%234ae0a0'%3E🌀%3C/text%3E%3C/svg%3E&quot;,
+                &quot;sizes&quot;: &quot;512x512&quot;,
+                &quot;type&quot;: &quot;image/svg+xml&quot;
+            }
+        ]
+    }">
+
+    <style>
+        /* ===== ESTILOS UNIFICADOS ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        :root {
+            --bg-primary: #0b0d17;
+            --bg-secondary: #101a32;
+            --bg-card: rgba(16, 26, 50, 0.85);
+            --border-color: #1e3357;
+            --text-primary: #e6edf5;
+            --text-secondary: #8ba4d6;
+            --accent-blue: #4a7eff;
+            --accent-green: #4ae0a0;
+            --accent-yellow: #ffd93d;
+            --accent-red: #ff6b6b;
+            --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0.5rem;
+            overscroll-behavior: none;
+        }
+        /* Contenedor principal que se adapta a móvil */
+        .app-container {
+            max-width: 1100px;
+            width: 100%;
+            background: var(--bg-card);
+            border-radius: 28px;
+            border: 1px solid var(--border-color);
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            max-height: 98vh;
+            overflow-y: auto;
+        }
+        /* Scroll personalizado */
+        .app-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .app-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .app-container::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 10px;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6bcbff, var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.1rem 0.7rem;
+            border-radius: 30px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+
+        /* ===== TARJETA DE CLAVES ===== */
+        .card {
+            background: rgba(11, 13, 23, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.8rem;
+        }
+        .card-title {
+            color: var(--text-secondary);
+            font-weight: 400;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.4rem;
+        }
+        .card-title small {
+            font-size: 0.6rem;
+            color: #4a6a9a;
+        }
+        .keys-box {
+            background: #0a101f;
+            border-radius: 10px;
+            padding: 0.4rem 0.8rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.6rem;
+            color: #6a86b5;
+            border: 1px solid #1a2a4a;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .keys-box .label {
+            color: #7f9dd0;
+        }
+        .keys-box .value {
+            color: var(--text-primary);
+        }
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+        .btn {
+            background: linear-gradient(145deg, var(--accent-blue), #1f3f8a);
+            border: none;
+            border-radius: 30px;
+            padding: 0.5rem 1.2rem;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            flex: 1;
+            min-width: 80px;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-secondary {
+            background: #1e3357;
+        }
+        .btn-secondary:active {
+            background: #2a4f8a;
+        }
+        .btn-success {
+            background: linear-gradient(145deg, var(--accent-green), #1a6a4a);
+        }
+        .btn-danger {
+            background: linear-gradient(145deg, var(--accent-red), #6a1a1a);
+        }
+        .btn-warning {
+            background: linear-gradient(145deg, var(--accent-yellow), #8a6a1a);
+            color: #0b0d17;
+        }
+
+        /* ===== INPUTS ===== */
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.6rem;
+            flex-wrap: wrap;
+        }
+        .input-group input {
+            flex: 1;
+            background: #0f1a2e;
+            border: 1px solid #2a4f8a;
+            border-radius: 30px;
+            padding: 0.5rem 1rem;
+            color: #fff;
+            font-size: 0.85rem;
+            outline: none;
+            min-width: 80px;
+            transition: 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .input-group input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 12px rgba(74, 126, 255, 0.15);
+        }
+        .input-group input::placeholder {
+            color: #4a6a9a;
+            font-size: 0.75rem;
+        }
+
+        /* ===== BANDEJA DE MENSAJES ===== */
+        .message-list {
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 0.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .message-list::-webkit-scrollbar {
+            width: 3px;
+        }
+        .message-list::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 10px;
+        }
+        .message-bubble {
+            background: #0f1a2e;
+            border-radius: 14px;
+            padding: 0.5rem 0.8rem;
+            border-left: 3px solid var(--accent-blue);
+        }
+        .message-bubble .meta {
+            font-size: 0.55rem;
+            color: #6a86b5;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.1rem;
+        }
+        .message-bubble .content {
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            word-break: break-word;
+        }
+        .message-bubble .cifrado {
+            font-size: 0.55rem;
+            color: #4a6a9a;
+            font-family: monospace;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        /* ===== RED DE DIVISORES ===== */
+        .divisor-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.2rem;
+            margin-top: 0.3rem;
+            max-height: 60px;
+            overflow-y: auto;
+        }
+        .divisor-tag {
+            background: #1a2a4a;
+            border-radius: 20px;
+            padding: 0.05rem 0.6rem;
+            font-size: 0.6rem;
+            color: #8aa5d9;
+            border: 1px solid #2a4f8a;
+        }
+        .divisor-tag.self {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            font-size: 0.6rem;
+            color: #3f5a82;
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.8rem;
+            margin-top: 0.8rem;
+        }
+
+        /* ===== UTILIDADES ===== */
+        .text-green {
+            color: var(--accent-green);
+        }
+        .text-yellow {
+            color: var(--accent-yellow);
+        }
+        .text-red {
+            color: var(--accent-red);
+        }
+        .text-muted {
+            color: #4a6a9a;
+        }
+        .flex-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .gap-1 {
+            gap: 0.5rem;
+        }
+        .mt-1 {
+            margin-top: 0.5rem;
+        }
+        .mb-1 {
+            margin-bottom: 0.5rem;
+        }
+        .w-full {
+            width: 100%;
+        }
+
+        /* ===== RESPONSIVE (MÓVIL) ===== */
+        @media (max-width: 600px) {
+            .app-container {
+                padding: 0.8rem 0.8rem;
+                border-radius: 20px;
+                max-height: 100vh;
+            }
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .card {
+                padding: 0.6rem 0.8rem;
+            }
+            .btn {
+                font-size: 0.7rem;
+                padding: 0.4rem 0.8rem;
+                min-width: 60px;
+            }
+            .input-group input {
+                font-size: 0.75rem;
+                padding: 0.4rem 0.8rem;
+            }
+            .keys-box {
+                font-size: 0.5rem;
+            }
+            .message-bubble .content {
+                font-size: 0.75rem;
+            }
+            .divisor-tag {
+                font-size: 0.5rem;
+                padding: 0.02rem 0.4rem;
+            }
+            .status-badge {
+                font-size: 0.55rem;
+                padding: 0.05rem 0.5rem;
+            }
+        }
+        @media (max-width: 400px) {
+            .app-container {
+                padding: 0.4rem;
+                border-radius: 16px;
+            }
+            .header h1 {
+                font-size: 1rem;
+            }
+            .btn-group .btn {
+                font-size: 0.6rem;
+                padding: 0.3rem 0.6rem;
+                min-width: 50px;
+            }
+        }
+
+        /* ===== TOUCH FEEDBACK ===== */
+        .btn,
+        .input-group input {
+            touch-action: manipulation;
+        }
+
+        /* ===== SCROLLBAR PARA MÓVIL ===== */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-blue) transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="app">
+
+        <!-- ===== HEADER ===== -->
+        <div class="header">
+            <h1>🌀 MUR-Crypto <span class="status-badge" id="userStatus">● Conectado</span></h1>
+            <p>Mensajero del Pliegue · Cifrado por red de divisores</p>
+        </div>
+
+        <!-- ===== CLAVES ===== -->
+        <div class="card">
+            <div class="card-title">
+                <span>🔑 Tus claves</span>
+                <small id="keySize">N=30 · ceros=5</small>
+            </div>
+            <div class="keys-box" id="keysDisplay">
+                <div><span class="label">Privada (f):</span> <span class="value" id="privateKeyDisplay">—</span></div>
+                <div><span class="label">Pública (F):</span> <span class="value" id="publicKeyDisplay">—</span></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="refreshKeysBtn">🔄 Regenerar</button>
+                <button class="btn btn-secondary" id="copyPublicKeyBtn">📋 Copiar pública</button>
+            </div>
+        </div>
+
+        <!-- ===== ENVÍO ===== -->
+        <div class="card">
+            <div class="card-title">✉️ Enviar mensaje <small>cifrado con clave pública destino</small></div>
+            <div class="input-group">
+                <input type="text" id="destPublicKey" placeholder="Clave pública destino (copiar y pegar)" style="flex:2;">
+            </div>
+            <div class="input-group">
+                <input type="text" id="messageInput" placeholder="Mensaje (texto)" style="flex:3;">
+                <button class="btn" id="sendBtn">📨 Enviar</button>
+            </div>
+            <div id="sendStatus" class="text-muted" style="font-size:0.65rem;min-height:1.2rem;">—</div>
+        </div>
+
+        <!-- ===== BANDEJA ===== -->
+        <div class="card">
+            <div class="card-title">
+                <span>📬 Bandeja</span>
+                <span id="msgCount">0 mensajes</span>
+            </div>
+            <div class="message-list" id="messageList">
+                <div class="text-muted" style="text-align:center;padding:0.5rem 0;font-size:0.8rem;">No hay mensajes aún.</div>
+            </div>
+            <div class="btn-group mt-1">
+                <button class="btn btn-success" id="decryptAllBtn">🔓 Descifrar todos</button>
+                <button class="btn btn-danger" id="clearMessagesBtn">🗑️ Limpiar</button>
+                <button class="btn btn-warning" id="simulateMsgBtn">📥 Simular prueba</button>
+            </div>
+            <div id="decryptStatus" class="text-muted" style="font-size:0.65rem;min-height:1.2rem;margin-top:0.3rem;">—</div>
+        </div>
+
+        <!-- ===== RED DE DIVISORES ===== -->
+        <div class="card" style="margin-bottom:0;">
+            <div class="card-title">
+                <span>🧬 Red de divisores</span>
+                <small id="divisorLabel">sin mensaje</small>
+            </div>
+            <div class="divisor-grid" id="divisorGrid">
+                <span class="text-muted" style="font-size:0.7rem;">Envía o recibe un mensaje para ver su red.</span>
+            </div>
+            <div style="font-size:0.55rem;color:#4a6a9a;margin-top:0.2rem;">
+                <span class="text-green">●</span> Divisores activos · <span class="text-yellow">●</span> Número mensaje
+            </div>
+        </div>
+
+        <div class="footer">
+            MUR-Crypto · El mensaje se cifra usando la convolución de Dirichlet · Los divisores son la huella del pliegue.
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        // 1. NÚCLEO MUR-CRYPTO (COMPLETO)
+        // ================================================================
+
+        function divisores(n) {
+            const d = [];
+            for (let i = 1; i <= Math.sqrt(n); i++) {
+                if (n % i === 0) {
+                    d.push(i);
+                    if (i !== n / i) d.push(n / i);
+                }
+            }
+            return d.sort((a, b) => a - b);
+        }
+
+        function generarRuido(N) {
+            const g = new Array(N + 1).fill(0);
+            for (let n = 1; n <= N; n++) {
+                const divs = divisores(n);
+                g[n] = divs.length * (n % 2 === 0 ? 1 : -1);
+            }
+            return g;
+        }
+
+        function generarClavePrivada(N, numZeros = 5) {
+            const t = [14.134, 21.022, 25.010, 30.424, 32.935];
+            const f = new Array(N + 1).fill(0);
+            f[1] = 1.0;
+            for (let n = 2; n <= N; n++) {
+                const logN = Math.log(n);
+                let sum = 0;
+                for (let k = 0; k < Math.min(numZeros, t.length); k++) {
+                    sum += (Math.cos(t[k] * logN) + Math.sin(t[k] * logN)) / (k + 1);
+                }
+                f[n] = sum;
+            }
+            return f;
+        }
+
+        function convolucion(f, g, N) {
+            const F = new Array(N + 1).fill(0);
+            for (let d = 1; d <= N; d++) {
+                if (f[d] !== 0) {
+                    for (let n = d; n <= N; n += d) {
+                        F[n] += f[d] * g[n / d];
+                    }
+                }
+            }
+            return F;
+        }
+
+        function generarClaves(N = 30, numZeros = 5) {
+            const f = generarClavePrivada(N, numZeros);
+            const g = generarRuido(N);
+            const F = convolucion(f, g, N);
+            return { f, g, F, N };
+        }
+
+        function cifrarMensaje(mensaje, F, N, semilla = 42) {
+            const m = new Array(N + 1).fill(0);
+            m[1] = mensaje;
+            const h = new Array(N + 1).fill(0);
+            let s = semilla;
+            for (let i = 1; i <= N; i++) {
+                s = (s * 9301 + 49297) % 233280;
+                h[i] = (s / 233280) * 2 + 0.1;
+            }
+            const m_h = convolucion(m, h, N);
+            const C = new Array(N + 1).fill(0);
+            for (let i = 1; i <= N; i++) {
+                C[i] = m_h[i] + F[i];
+            }
+            return { C, h };
+        }
+
+        function descifrarMensaje(C, h, f, g, N) {
+            const F = convolucion(f, g, N);
+            const m_h = new Array(N + 1).fill(0);
+            for (let i = 1; i <= N; i++) {
+                m_h[i] = C[i] - F[i];
+            }
+            const h_inv = new Array(N + 1).fill(0);
+            h_inv[1] = 1 / h[1];
+            for (let n = 2; n <= N; n++) {
+                let sum = 0;
+                for (let d = 1; d < n; d++) {
+                    if (n % d === 0) {
+                        sum += h[d] * h_inv[n / d];
+                    }
+                }
+                h_inv[n] = -sum / h[1];
+            }
+            const m = convolucion(m_h, h_inv, N);
+            return Math.round(m[1]);
+        }
+
+        function textoANumero(texto) {
+            let hash = 0;
+            for (let i = 0; i < texto.length; i++) {
+                hash = (hash * 31 + texto.charCodeAt(i)) % 10000;
+            }
+            return hash + 1;
+        }
+
+        // ================================================================
+        // 2. APLICACIÓN
+        // ================================================================
+
+        const app = {
+            N: 30,
+            numZeros: 5,
+            f: null,
+            g: null,
+            F: null,
+            mensajes: [],
+            clavePublicaStr: '',
+        };
+
+        function regenerarClaves() {
+            const { f, g, F, N } = generarClaves(app.N, app.numZeros);
+            app.f = f;
+            app.g = g;
+            app.F = F;
+            app.N = N;
+
+            const fStr = f.slice(1, 6).map(v => v.toFixed(3)).join(', ') + '...';
+            const FStr = F.slice(1, 6).map(v => v.toFixed(3)).join(', ') + '...';
+            document.getElementById('privateKeyDisplay').textContent = fStr;
+            document.getElementById('publicKeyDisplay').textContent = FStr;
+            app.clavePublicaStr = F.slice(1).map(v => v.toFixed(4)).join(',');
+
+            try {
+                localStorage.setItem('mur_f', JSON.stringify(f));
+                localStorage.setItem('mur_g', JSON.stringify(g));
+                localStorage.setItem('mur_F', JSON.stringify(F));
+                localStorage.setItem('mur_mensajes', JSON.stringify(app.mensajes));
+            } catch (e) {}
+            actualizarBandeja();
+        }
+
+        function cargarClaves() {
+            try {
+                const fSaved = localStorage.getItem('mur_f');
+                const gSaved = localStorage.getItem('mur_g');
+                const FSaved = localStorage.getItem('mur_F');
+                const msgsSaved = localStorage.getItem('mur_mensajes');
+                if (fSaved && gSaved && FSaved) {
+                    app.f = JSON.parse(fSaved);
+                    app.g = JSON.parse(gSaved);
+                    app.F = JSON.parse(FSaved);
+                    app.N = app.f.length - 1;
+                    if (msgsSaved) {
+                        app.mensajes = JSON.parse(msgsSaved);
+                    }
+                    const fStr = app.f.slice(1, 6).map(v => v.toFixed(3)).join(', ') + '...';
+                    const FStr = app.F.slice(1, 6).map(v => v.toFixed(3)).join(', ') + '...';
+                    document.getElementById('privateKeyDisplay').textContent = fStr;
+                    document.getElementById('publicKeyDisplay').textContent = FStr;
+                    app.clavePublicaStr = app.F.slice(1).map(v => v.toFixed(4)).join(',');
+                    actualizarBandeja();
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function guardarMensajes() {
+            try {
+                localStorage.setItem('mur_mensajes', JSON.stringify(app.mensajes));
+            } catch (e) {}
+        }
+
+        function actualizarBandeja() {
+            const list = document.getElementById('messageList');
+            const count = document.getElementById('msgCount');
+            if (app.mensajes.length === 0) {
+                list.innerHTML = `<div class="text-muted" style="text-align:center;padding:0.5rem 0;font-size:0.8rem;">No hay mensajes aún.</div>`;
+                count.textContent = '0 mensajes';
+                document.getElementById('divisorGrid').innerHTML = '<span class="text-muted" style="font-size:0.7rem;">Sin mensajes para mostrar.</span>';
+                document.getElementById('divisorLabel').textContent = 'sin mensaje';
+                return;
+            }
+            let html = '';
+            for (let i = app.mensajes.length - 1; i >= 0; i--) {
+                const m = app.mensajes[i];
+                const estado = m.descifrado ? '🔓' : '🔒';
+                const contenido = m.descifrado ? m.texto : `[Cifrado] ${m.C.slice(0, 3).join(',')}...`;
+                html += `
+                    <div class="message-bubble">
+                        <div class="meta">
+                            <span>${m.remitente}</span>
+                            <span>${m.fecha}</span>
+                            <span>${estado}</span>
+                            ${m.esPropio ? '<span style="color:var(--accent-green);">enviado</span>' : ''}
+                        </div>
+                        <div class="content">${contenido}</div>
+                        <div class="cifrado">Núm: ${m.numMensaje || '?'} · N=${m.N || app.N}</div>
+                    </div>
+                `;
+            }
+            list.innerHTML = html;
+            count.textContent = `${app.mensajes.length} mensajes`;
+            if (app.mensajes.length > 0) {
+                const ultimo = app.mensajes[app.mensajes.length - 1];
+                const num = ultimo.numMensaje || 42;
+                mostrarDivisores(num);
+                document.getElementById('divisorLabel').textContent = `mensaje #${num}`;
+            }
+        }
+
+        function mostrarDivisores(n) {
+            const grid = document.getElementById('divisorGrid');
+            const divs = divisores(n);
+            grid.innerHTML = '';
+            for (let d of divs) {
+                const span = document.createElement('span');
+                span.className = 'divisor-tag';
+                if (d === n) span.classList.add('self');
+                span.textContent = d;
+                grid.appendChild(span);
+            }
+            if (divs.length === 0) {
+                grid.innerHTML = '<span class="text-muted" style="font-size:0.7rem;">El número 1 no tiene divisores propios.</span>';
+            }
+        }
+
+        function enviarMensaje() {
+            const destKeyStr = document.getElementById('destPublicKey').value.trim();
+            const texto = document.getElementById('messageInput').value.trim();
+            const statusEl = document.getElementById('sendStatus');
+            if (!destKeyStr) {
+                statusEl.textContent = '⚠️ Ingresa la clave pública del destinatario.';
+                statusEl.style.color = 'var(--accent-red)';
+                return;
+            }
+            if (!texto) {
+                statusEl.textContent = '⚠️ Escribe un mensaje.';
+                statusEl.style.color = 'var(--accent-red)';
+                return;
+            }
+            const destF = destKeyStr.split(',').map(v => parseFloat(v.trim()));
+            if (destF.length < 10 || destF.some(isNaN)) {
+                statusEl.textContent = '⚠️ Clave pública inválida.';
+                statusEl.style.color = 'var(--accent-red)';
+                return;
+            }
+            const numMensaje = textoANumero(texto);
+            const N = Math.min(30, destF.length);
+            const F_dest = [0, ...destF.slice(0, N)];
+            const { C, h } = cifrarMensaje(numMensaje, F_dest, N);
+            const fecha = new Date().toLocaleString();
+            app.mensajes.push({
+                remitente: 'Tú',
+                fecha,
+                C: C.slice(1).map(v => v.toFixed(4)),
+                h: h.slice(1).map(v => v.toFixed(4)),
+                descifrado: false,
+                texto: texto,
+                numMensaje: numMensaje,
+                N: N,
+                esPropio: true,
+            });
+            guardarMensajes();
+            actualizarBandeja();
+            statusEl.textContent = `✅ Mensaje cifrado (núm: ${numMensaje})`;
+            statusEl.style.color = 'var(--accent-green)';
+            document.getElementById('messageInput').value = '';
+            document.getElementById('destPublicKey').value = '';
+        }
+
+        function recibirMensaje(C_str, h_str, remitente = 'Otro') {
+            const C = C_str.split(',').map(v => parseFloat(v.trim()));
+            const h = h_str.split(',').map(v => parseFloat(v.trim()));
+            const N = Math.min(app.N, C.length, h.length);
+            const C_arr = [0, ...C.slice(0, N)];
+            const h_arr = [0, ...h.slice(0, N)];
+            const numMensaje = descifrarMensaje(C_arr, h_arr, app.f, app.g, N);
+            const fecha = new Date().toLocaleString();
+            app.mensajes.push({
+                remitente: remitente || 'Desconocido',
+                fecha,
+                C: C.slice(0, N).map(v => v.toFixed(4)),
+                h: h.slice(0, N).map(v => v.toFixed(4)),
+                descifrado: true,
+                texto: `Núm: ${numMensaje}`,
+                numMensaje: numMensaje,
+                N: N,
+                esPropio: false,
+            });
+            guardarMensajes();
+            actualizarBandeja();
+            return numMensaje;
+        }
+
+        function descifrarTodos() {
+            let count = 0;
+            for (let m of app.mensajes) {
+                if (!m.descifrado && m.C && m.h) {
+                    const N = Math.min(app.N, m.C.length, m.h.length);
+                    const C_arr = [0, ...m.C.slice(0, N).map(v => parseFloat(v))];
+                    const h_arr = [0, ...m.h.slice(0, N).map(v => parseFloat(v))];
+                    const num = descifrarMensaje(C_arr, h_arr, app.f, app.g, N);
+                    m.descifrado = true;
+                    m.numMensaje = num;
+                    m.texto = `Núm: ${num}`;
+                    count++;
+                }
+            }
+            guardarMensajes();
+            actualizarBandeja();
+            const statusEl = document.getElementById('decryptStatus');
+            statusEl.textContent = `🔓 ${count} mensajes descifrados.`;
+            statusEl.style.color = 'var(--accent-green)';
+            setTimeout(() => { statusEl.textContent = '—'; }, 3000);
+        }
+
+        function limpiarMensajes() {
+            if (app.mensajes.length === 0) return;
+            if (confirm('¿Eliminar todos los mensajes?')) {
+                app.mensajes = [];
+                guardarMensajes();
+                actualizarBandeja();
+                document.getElementById('decryptStatus').textContent = '🗑️ Mensajes eliminados.';
+            }
+        }
+
+        function simularMensajePrueba() {
+            const texto = 'Hola desde el pliegue!';
+            const num = textoANumero(texto);
+            const N = app.N;
+            const F_dest = app.F.slice(0, N + 1);
+            const { C, h } = cifrarMensaje(num, F_dest, N);
+            const C_str = C.slice(1).map(v => v.toFixed(4)).join(',');
+            const h_str = h.slice(1).map(v => v.toFixed(4)).join(',');
+            recibirMensaje(C_str, h_str, 'Remitente prueba');
+            document.getElementById('decryptStatus').textContent = '📥 Mensaje de prueba recibido.';
+            document.getElementById('decryptStatus').style.color = 'var(--accent-yellow)';
+            setTimeout(() => { document.getElementById('decryptStatus').textContent = '—'; }, 3000);
+        }
+
+        function copiarClavePublica() {
+            const str = app.clavePublicaStr;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(str).then(() => {
+                    document.getElementById('sendStatus').textContent = '📋 Clave pública copiada.';
+                    document.getElementById('sendStatus').style.color = 'var(--accent-green)';
+                }).catch(() => {
+                    fallbackCopy(str);
+                });
+            } else {
+                fallbackCopy(str);
+            }
+            setTimeout(() => {
+                document.getElementById('sendStatus').textContent = '—';
+            }, 3000);
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            document.getElementById('sendStatus').textContent = '📋 Clave pública copiada.';
+            document.getElementById('sendStatus').style.color = 'var(--accent-green)';
+        }
+
+        // ================================================================
+        // 3. INICIALIZACIÓN Y EVENTOS
+        // ================================================================
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loaded = cargarClaves();
+            if (!loaded) regenerarClaves();
+
+            document.getElementById('refreshKeysBtn').addEventListener('click', function() {
+                if (confirm('¿Regenerar claves? Perderás la capacidad de descifrar mensajes antiguos.')) {
+                    regenerarClaves();
+                    document.getElementById('sendStatus').textContent = '🔄 Claves regeneradas.';
+                    document.getElementById('sendStatus').style.color = 'var(--accent-yellow)';
+                    setTimeout(() => { document.getElementById('sendStatus').textContent = '—'; }, 3000);
+                }
+            });
+
+            document.getElementById('copyPublicKeyBtn').addEventListener('click', copiarClavePublica);
+            document.getElementById('sendBtn').addEventListener('click', enviarMensaje);
+            document.getElementById('decryptAllBtn').addEventListener('click', descifrarTodos);
+            document.getElementById('clearMessagesBtn').addEventListener('click', limpiarMensajes);
+            document.getElementById('simulateMsgBtn').addEventListener('click', simularMensajePrueba);
+
+            document.getElementById('publicKeyDisplay').addEventListener('dblclick', copiarClavePublica);
+            document.getElementById('publicKeyDisplay').title = 'Doble clic para copiar';
+
+            window.simularMensajePrueba = simularMensajePrueba;
+            console.log('🌀 MUR-Crypto Messenger cargado.');
+            console.log('Tu clave pública (copiar y compartir):', app.clavePublicaStr);
+            console.log('Para simular un mensaje de prueba, ejecuta: simularMensajePrueba()');
+        });
+    </script>
+</body>
+</html>
